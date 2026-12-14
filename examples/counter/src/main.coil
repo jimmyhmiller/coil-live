@@ -1,0 +1,18 @@
+(module counter.main)
+(import "live.api" :as live)
+(import "coil.time" :as time)
+
+(defn step [(n i64)] (-> i64)
+  (+ n 1))
+
+(defn* main [] (-> i64)
+  (let [(mut n) 0
+        delay (match (time/Duration::millis 500)
+                (Ok [d] d)
+                (Err [_] (panic "bad delay")))]
+    (loop
+      (live/steady
+        (set! n (step n))
+        (println "{}" n))
+      (time/sleep delay)))
+  0)

@@ -1,0 +1,10 @@
+[package]
+name = "counter"
+entry = "src/main.coil"
+
+[dependencies]
+live = { path = "../.." }
+
+[profile.live]
+inherits = "debug"
+use = ["live", "live.nrepl", "live.check"]

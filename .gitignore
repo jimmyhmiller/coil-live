@@ -1,2 +1,10 @@
 .DS_Store
 .claude/settings.local.json
+build/
+.coil/
+.live/
+.nrepl-port
+*.state
+*.dSYM/
+__pycache__/
+/examples/counter/counter

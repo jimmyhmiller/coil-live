@@ -1,0 +1,6 @@
+[package]
+name = "live"
+source-roots = ["src"]
+
+[dependencies]
+interop = { path = "../meta-meta-coil" }
