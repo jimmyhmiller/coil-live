@@ -38,7 +38,7 @@
 ;;; As `live.nrepl/text-hash`: which save of a file a status is about.
 (defn text-hash [(text (slice u8))] (-> i64)
   (let [(mut h) (primitive/cast i64 -3750763034362895579)]
-    (for [i 0 (len text)]
+    (for [i (range 0 (len text))]
       (set! h (primitive/imul (primitive/ixor (load h) (cast i64 (get text i)))
                               1099511628211)))
     (load h)))
@@ -68,7 +68,7 @@
 
 (defn parent [(path String)] (-> String)
   (let [(mut slash) -1]
-    (for [i 0 (len path)] (when (= (cast i64 (get path i)) 47) (set! slash i) 0))
+    (for [i (range 0 (len path))] (when (= (cast i64 (get path i)) 47) (set! slash i) 0))
     (if (<= (load slash) 0) "" (sub path 0 (load slash)))))
 
 ;;; The nearest `.live/status` at or above DIR: its text, or "".
@@ -113,7 +113,7 @@
 ;;; forms of its own before it (`<cli-use>`). Or `()`.
 (defn first-own-form [(m Code)] (-> Code)
   (let [(mut found) `()]
-    (for [i 1 (primitive/code-count m)]
+    (for [i (range 1 (primitive/code-count m))]
       (when (and (= (primitive/code-count (load found)) 0)
                  (not (starts-with? (primitive/code-file (primitive/code-nth m i)) "<")))
         (set! found (primitive/code-nth m i))
@@ -123,7 +123,7 @@
 ;;; The module of MODULES, the program, that is the file PATH; or `()`.
 (defn module-of-file [(a (dyn Allocator)) (modules Code) (path String)] (-> Code)
   (let [(mut found) `()]
-    (for [i 0 (primitive/code-count modules)]
+    (for [i (range 0 (primitive/code-count modules))]
       (let [m (primitive/code-nth modules i)]
         (when (user-module? m)
           (let [own (first-own-form m)]
@@ -138,7 +138,7 @@
 ;;; The module of MODULES named NAME; or `()`.
 (defn module-named [(modules Code) (name String)] (-> Code)
   (let [(mut found) `()]
-    (for [i 0 (primitive/code-count modules)]
+    (for [i (range 0 (primitive/code-count modules))]
       (let [m (primitive/code-nth modules i)]
         (when (and (> (primitive/code-count m) 1)
                    (= (primitive/code-source (primitive/code-nth m 0)) name))
@@ -149,7 +149,7 @@
 ;;; The top-level form of M that begins on LINE; or the first its file has.
 (defn form-at [(m Code) (line i64)] (-> Code)
   (let [(mut found) (first-own-form m)]
-    (for [i 1 (primitive/code-count m)]
+    (for [i (range 1 (primitive/code-count m))]
       (when (and (= (primitive/code-line (primitive/code-nth m i)) line)
                  (not (starts-with? (primitive/code-file (primitive/code-nth m i)) "<")))
         (set! found (primitive/code-nth m i))
@@ -158,12 +158,12 @@
 
 (defn say [(at Code) (a (dyn Allocator)) (parts (slice String))] (-> i64)
   (let [(mut b) (StringBuilder::new a)]
-    (for [i 0 (len parts)] (push-str! (mut b) (get parts i)))
+    (for [i (range 0 (len parts))] (push-str! (mut b) (get parts i)))
     (primitive/warn at (as-str (load b)))
     (free! (mut b))
     0))
 
-(defn gap [(modules Code)] (-> Code)
+(defn gap [(modules Code)] (-> void)
   (when (not (primitive/code-session-active?))
     (let [a (malloc-allocator)
           ; where the check runs, the project's directory, which is where the
@@ -179,14 +179,14 @@
               (when (and (> (len (load forms)) 0) (= (head (elem forms 0)) "live-status"))
                 (let [status (elem forms 0)
                       (mut alive) false]
-                  (for [i 1 (reader/Sexp::count status)]
+                  (for [i (range 1 (reader/Sexp::count status))]
                     (let [r (reader/Sexp::nth status i)]
                       (when (= (head r) "pid")
                         (set! alive (= (kill (primitive/cast i32 (arg-int r 1)) (: 0 i32)) (: 0 i32)))
                         0)))
                   ; a status no running program wrote says nothing
                   (when (load alive)
-                    (for [i 1 (reader/Sexp::count status)]
+                    (for [i (range 1 (reader/Sexp::count status))]
                       (let [r (reader/Sexp::nth status i)
                             what (head r)]
                         (cond (= what "file")
@@ -198,7 +198,7 @@
                                           (say (first-own-form m) a
                                                ["live: the running program has not taken this save of the file yet; "
                                                 "it takes a save when it syncs (an agent's hook, its own watcher, or `live sync`)"])
-                                          (for [k 3 (reader/Sexp::count r)]
+                                          (for [k (range 3 (reader/Sexp::count r))]
                                             (let [e (reader/Sexp::nth r k)]
                                               (cond (= (head e) "pending")
                                                       (say (form-at m (arg-int e 1)) a
@@ -225,7 +225,7 @@
                               (= what "held")
                                 ; said once, at the program's first module of its own
                                 (let [(mut at) `()]
-                                  (for [k 0 (primitive/code-count modules)]
+                                  (for [k (range 0 (primitive/code-count modules))]
                                     (let [m (primitive/code-nth modules k)]
                                       (when (and (= (primitive/code-count (load at)) 0)
                                                  (user-module? m)
@@ -250,7 +250,6 @@
                   0))
               0))
           0)
-        0)))
-  `0)
+        0))))
 
-(checker gap)
+(coil.meta/register-checker gap)
